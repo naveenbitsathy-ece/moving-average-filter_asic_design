@@ -1,0 +1,66 @@
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: moving_average
+# Design Mode: 90nm
+# Analysis Mode: MMMC OCV
+# Parasitics Mode: SPEF/RCDB
+# Signoff Settings: SI On
+#################################################################################
+AAE_INFO: 1 threads acquired from CTE.
+Start delay calculation (fullDC) (1 T). (MEM=2205.95)
+Initializing multi-corner capacitance tables ...
+Initializing multi-corner resistance tables ...
+Total number of fetched objects 233
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 235,  100.0 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2248.73 CPU=0:00:00.1 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=2248.73 CPU=0:00:00.1 REAL=0:00:00.0)
+Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2248.7M)
+Add other clocks and setupCteToAAEClockMapping during iter 1
+Loading CTE timing window is completed (CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 2248.7M)
+Starting SI iteration 2
+Start delay calculation (fullDC) (1 T). (MEM=2164.84)
+Glitch Analysis: View wc -- Total Number of Nets Skipped = 0.
+Glitch Analysis: View wc -- Total Number of Nets Analyzed = 233.
+Total number of fetched objects 233
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 235,  0.4 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2207.52 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=2207.52 CPU=0:00:00.0 REAL=0:00:00.0)
+*** Done Building Timing Graph (cpu=0:00:00.4 real=0:00:00.0 totSessionCpu=0:07:33 mem=2215.5M)
+
+------------------------------------------------------------------
+          timeDesign Summary
+------------------------------------------------------------------
+
+Setup views included:
+ wc
+
++--------------------+---------+---------+---------+
+|     Setup mode     |   all   | reg2reg | default |
++--------------------+---------+---------+---------+
+|           WNS (ns):|  4.013  |  4.626  |  4.013  |
+|           TNS (ns):|  0.000  |  0.000  |  0.000  |
+|    Violating Paths:|    0    |    0    |    0    |
+|          All Paths:|   78    |   60    |   78    |
++--------------------+---------+---------+---------+
+
++----------------+-------------------------------+------------------+
+|                |              Real             |       Total      |
+|    DRVs        +------------------+------------+------------------|
+|                |  Nr nets(terms)  | Worst Vio  |  Nr nets(terms)  |
++----------------+------------------+------------+------------------+
+|   max_cap      |      0 (0)       |   0.000    |      0 (0)       |
+|   max_tran     |      0 (0)       |   0.000    |      0 (0)       |
+|   max_fanout   |      0 (0)       |     0      |      0 (0)       |
+|   max_length   |      0 (0)       |     0      |      0 (0)       |
++----------------+------------------+------------+------------------+
+
+Density: 74.852%
+------------------------------------------------------------------
+Reported timing to dir timingReports
+Total CPU time: 1.62 sec
+Total Real time: 6.0 sec
+Total Memory Usage: 2180.105469 Mbytes
+Reset AAE Options
+*** timeDesign #9 [finish] : cpu/real = 0:00:01.6/0:00:06.3 (0.3), totSession cpu/real = 0:07:33.0/0:53:04.3 (0.1), mem = 2180.1M

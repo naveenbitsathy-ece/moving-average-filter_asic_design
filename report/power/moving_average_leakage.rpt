@@ -1,0 +1,83 @@
+*----------------------------------------------------------------------------------------
+*	Innovus 21.15-s110_1 (64bit) 09/23/2022 13:08 (Linux 3.10.0-693.el7.x86_64)
+*	
+*
+* 	Date & Time:	2026-Dec-18 21:08:57 (2026-Dec-18 15:38:57 GMT)
+*
+*----------------------------------------------------------------------------------------
+*
+*	Design: moving_average
+*
+*	Liberty Libraries used: 
+*	        wc: /home/student/naveenraj/moving_average_filer/filter_design/pd/moving_average.enc.dat/libs/mmmc/slow.lib
+*
+*	Power Domain used: 
+*              Rail:        VDD      Voltage:        0.9 
+*
+*       Power View : wc
+*
+*       User-Defined Activity : N.A.
+*
+*       Activity File: N.A.
+*
+*       Hierarchical Global Activity: N.A.
+*
+*       Global Activity: N.A.
+*
+*       Sequential Element Activity: 0.200000
+*
+*       Primary Input Activity: 0.200000
+*
+*       Default icg ratio: N.A.
+*
+*       Global Comb ClockGate Ratio: N.A.
+*
+*	Power Units = 1mW
+*
+*	Time Units = 1e-09 secs 
+*
+*       report_power -outfile report/power/moving_average_leakage.rpt -leakage
+*
+-----------------------------------------------------------------------------------------
+
+
+Total Power 
+-----------------------------------------------------------------------------------------
+Total Leakage Power:         0.01170799 
+-----------------------------------------------------------------------------------------
+
+
+Group                           Leakage       Percentage 
+                                Power         (%)        
+-----------------------------------------------------------------------------------------
+Sequential                      0.006054        51.7 
+Macro                                  0           0 
+IO                                     0           0 
+Combinational                   0.005654        48.3 
+Clock (Combinational)                  0           0 
+Clock (Sequential)                     0           0 
+-----------------------------------------------------------------------------------------
+Total                            0.01171         100 
+-----------------------------------------------------------------------------------------
+
+
+Rail                  Voltage   Leakage       Percentage 
+                                Power         (%)        
+-----------------------------------------------------------------------------------------
+VDD                       0.9    0.01171         100 
+
+
+-----------------------------------------------------------------------------------------
+*	Power Distribution Summary: 
+*                Highest Average Power:          output_valid_reg (DFFTRXL):        0.0001205 
+*                Highest Leakage Power:          output_valid_reg (DFFTRXL):        0.0001205 
+*          Total Cap:      1.9558e-12 F
+*          Total instances in design:   171
+*          Total instances in design with no power:     0
+*          Total instances in design with no activity:     0
+*          Total Fillers and Decap:     0
+-----------------------------------------------------------------------------------------
+
+Total leakage power = 0.011708 mW
+Cell usage statistics:  
+Library slow , 171 cells ( 100.000000%) , 0.011708 mW ( 100.000000%  ) 

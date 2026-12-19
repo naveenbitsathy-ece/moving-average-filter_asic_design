@@ -1,0 +1,156 @@
+*** timeDesign #19 [begin] : totSession cpu/real = 0:03:13.1/0:34:04.9 (0.1), mem = 1857.9M
+**WARN: (IMPOPT-7233):	Resetting setDelayCalMode -SIAware in preRoute mode.
+AAE_INFO: switching -siAware from true to false ...
+AAE DB initialization (MEM=1811.54 CPU=0:00:00.0 REAL=0:00:00.0) 
+AAE_INFO: The setting is changed from true to false in setDelayCalMode -SIAware
+ Reset EOS DB
+Ignoring AAE DB Resetting ...
+Extraction called for design 'moving_average' of instances=271 and nets=235 using extraction engine 'postRoute' at effort level 'low' .
+**WARN: (IMPEXT-3530):	The process node is not set. Use the command setDesignMode -process <process node> prior to extraction for maximum accuracy and optimal automatic threshold setting.
+Type 'man IMPEXT-3530' for more detail.
+PostRoute (effortLevel low) RC Extraction called for design moving_average.
+RC Extraction called in multi-corner(1) mode.
+Process corner(s) are loaded.
+ Corner: rc
+extractDetailRC Option : -outfile /tmp/innovus_temp_3582639_cadence-server_student_X2JrTd/moving_average_3582639_Zhehwz.rcdb.d -maxResLength 200  -extended
+RC Mode: PostRoute -effortLevel low [Extended CapTable, RC Table Resistances]
+      RC Corner Indexes            0   
+Capacitance Scaling Factor   : 1.00000 
+Coupling Cap. Scaling Factor : 1.00000 
+Resistance Scaling Factor    : 1.00000 
+Clock Cap. Scaling Factor    : 1.00000 
+Clock Res. Scaling Factor    : 1.00000 
+Shrink Factor                : 1.00000
+Initializing multi-corner capacitance tables ... 
+Initializing multi-corner resistance tables ...
+Checking LVS Completed (CPU Time= 0:00:00.0  MEM= 1802.5M)
+Extracted 10.084% (CPU Time= 0:00:00.0  MEM= 1838.5M)
+Extracted 20.108% (CPU Time= 0:00:00.0  MEM= 1838.5M)
+Extracted 30.072% (CPU Time= 0:00:00.0  MEM= 1838.5M)
+Extracted 40.096% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 50.12% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 60.084% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 70.108% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 80.072% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 90.096% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Extracted 100% (CPU Time= 0:00:00.0  MEM= 1862.5M)
+Number of Extracted Resistors     : 3001
+Number of Extracted Ground Cap.   : 3093
+Number of Extracted Coupling Cap. : 3584
+Filtering XCap in 'relativeOnly' mode using values relative_c_threshold=0.03 and total_c_threshold=5fF.
+ Corner: rc
+Checking LVS Completed (CPU Time= 0:00:00.0  MEM= 1846.5M)
+PostRoute (effortLevel low) RC Extraction DONE (CPU Time: 0:00:00.4  Real Time: 0:00:01.0  MEM: 1854.543M)
+Starting delay calculation for Setup views
+AAE_INFO: opIsDesignInPostRouteState() is 1
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: moving_average
+# Design Mode: 90nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: SPEF/RCDB 
+# Signoff Settings: SI Off 
+#################################################################################
+Start delay calculation (fullDC) (1 T). (MEM=1864.06)
+Initializing multi-corner capacitance tables ... 
+Initializing multi-corner resistance tables ...
+Total number of fetched objects 233
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+End delay calculation. (MEM=1924.58 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=1924.58 CPU=0:00:00.1 REAL=0:00:00.0)
+*** Done Building Timing Graph (cpu=0:00:00.2 real=0:00:00.0 totSessionCpu=0:03:14 mem=1924.6M)
+**WARN: (IMPEXT-3493):	The design extraction status has been reset by set_analysis_view/update_rc_corner or setExtractRCMode  command. The parasitic data can be regenerated either by extracting the design using the extractRC command or by loading the SPEF or RCDB file(s). To prevent resetting of the extraction status, avoid changing extraction modes.
+Type 'man IMPEXT-3493' for more detail.
+Start to check current routing status for nets...
+All nets are already routed correctly.
+End to check current routing status for nets (mem=1826.9M)
+Extraction called for design 'moving_average' of instances=271 and nets=235 using extraction engine 'preRoute' .
+**WARN: (IMPEXT-3530):	The process node is not set. Use the command setDesignMode -process <process node> prior to extraction for maximum accuracy and optimal automatic threshold setting.
+Type 'man IMPEXT-3530' for more detail.
+PreRoute RC Extraction called for design moving_average.
+RC Extraction called in multi-corner(1) mode.
+RCMode: PreRoute
+      RC Corner Indexes            0   
+Capacitance Scaling Factor   : 1.00000 
+Resistance Scaling Factor    : 1.00000 
+Clock Cap. Scaling Factor    : 1.00000 
+Clock Res. Scaling Factor    : 1.00000 
+Shrink Factor                : 1.00000
+PreRoute extraction is honoring NDR/Shielding/ExtraSpace for clock nets.
+Using capacitance table file ...
+Updating RC grid for preRoute extraction ...
+Initializing multi-corner capacitance tables ... 
+Initializing multi-corner resistance tables ...
+PreRoute RC Extraction DONE (CPU Time: 0:00:00.0  Real Time: 0:00:00.0  MEM: 1834.855M)
+Starting delay calculation for Setup views
+AAE_INFO: opIsDesignInPostRouteState() is 1
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: moving_average
+# Design Mode: 90nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: No SPEF/RCDB 
+# Signoff Settings: SI Off 
+#################################################################################
+Start delay calculation (fullDC) (1 T). (MEM=1857.66)
+Total number of fetched objects 233
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+End delay calculation. (MEM=1905.57 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=1905.57 CPU=0:00:00.1 REAL=0:00:00.0)
+*** Done Building Timing Graph (cpu=0:00:00.1 real=0:00:01.0 totSessionCpu=0:03:14 mem=1913.6M)
+
+------------------------------------------------------------------
+          timeDesign Summary
+------------------------------------------------------------------
+
+Setup views included:
+ wc 
+
++--------------------+---------+---------+---------+
+|     Setup mode     |   all   | reg2reg | default |
++--------------------+---------+---------+---------+
+|           WNS (ns):|  4.020  |  4.635  |  4.020  |
+|           TNS (ns):|  0.000  |  0.000  |  0.000  |
+|    Violating Paths:|    0    |    0    |    0    |
+|          All Paths:|   78    |   60    |   78    |
++--------------------+---------+---------+---------+
+
++----------------+-------------------------------+------------------+
+|                |              Real             |       Total      |
+|    DRVs        +------------------+------------+------------------|
+|                |  Nr nets(terms)  | Worst Vio  |  Nr nets(terms)  |
++----------------+------------------+------------+------------------+
+|   max_cap      |      0 (0)       |   0.000    |      0 (0)       |
+|   max_tran     |      0 (0)       |   0.000    |      0 (0)       |
+|   max_fanout   |      0 (0)       |     0      |      0 (0)       |
+|   max_length   |      0 (0)       |     0      |      0 (0)       |
++----------------+------------------+------------+------------------+
+
+Density: 74.852%
+Routing Overflow: 0.00% H and 0.00% V
+------------------------------------------------------------------
+Reported timing to dir report/timing
+Total CPU time: 1.01 sec
+Total Real time: 2.0 sec
+Total Memory Usage: 1876.984375 Mbytes
+Reset AAE Options
+*** timeDesign #19 [finish] : cpu/real = 0:00:01.0/0:00:01.4 (0.7), totSession cpu/real = 0:03:14.1/0:34:06.3 (0.1), mem = 1877.0M
+
+=============================================================================================
+ Final TAT Report : timeDesign #19                                              21.15-s110_1
+=============================================================================================
+ Step Name                  Count        Real  (       % )      Step Total Real / CPU  Scale
+---------------------------------------------------------------------------------------------
+[ ViewPruning            ]      1   0:00:00.0  (   0.0 % )     0:00:00.0 /  0:00:00.0    0.0
+[ OptSummaryReport       ]      1   0:00:00.0  (   2.8 % )     0:00:00.3 /  0:00:00.3    1.0
+[ DrvReport              ]      1   0:00:00.0  (   0.3 % )     0:00:00.0 /  0:00:00.0    0.0
+[ ExtractRC              ]      2   0:00:00.8  (  55.3 % )     0:00:00.8 /  0:00:00.4    0.5
+[ TimingUpdate           ]      2   0:00:00.2  (  12.3 % )     0:00:00.4 /  0:00:00.4    1.0
+[ FullDelayCalc          ]      2   0:00:00.2  (  14.2 % )     0:00:00.2 /  0:00:00.2    1.0
+[ TimingReport           ]      1   0:00:00.0  (   0.6 % )     0:00:00.0 /  0:00:00.0    0.0
+[ GenerateReports        ]      1   0:00:00.1  (   5.2 % )     0:00:00.1 /  0:00:00.1    1.1
+[ MISC                   ]          0:00:00.1  (   9.2 % )     0:00:00.1 /  0:00:00.1    1.1
+---------------------------------------------------------------------------------------------
+ timeDesign #19 TOTAL               0:00:01.4  ( 100.0 % )     0:00:01.4 /  0:00:01.0    0.7
+---------------------------------------------------------------------------------------------
+

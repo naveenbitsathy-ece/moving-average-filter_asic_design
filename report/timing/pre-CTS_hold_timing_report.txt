@@ -1,0 +1,64 @@
+*** timeDesign #20 [begin] : totSession cpu/real = 0:03:14.1/0:34:06.3 (0.1), mem = 1877.0M
+Start to check current routing status for nets...
+All nets are already routed correctly.
+End to check current routing status for nets (mem=1848.3M)
+Starting delay calculation for Hold views
+AAE_INFO: opIsDesignInPostRouteState() is 1
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: moving_average
+# Design Mode: 90nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: No SPEF/RCDB 
+# Signoff Settings: SI Off 
+#################################################################################
+Start delay calculation (fullDC) (1 T). (MEM=1869.3)
+*** Calculating scaling factor for min_lib libraries using the default operating condition of each library.
+Total number of fetched objects 233
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+End delay calculation. (MEM=1909.95 CPU=0:00:00.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=1909.95 CPU=0:00:00.1 REAL=0:00:00.0)
+Turning on fast DC mode.
+*** Done Building Timing Graph (cpu=0:00:00.2 real=0:00:00.0 totSessionCpu=0:03:14 mem=1917.9M)
+
+------------------------------------------------------------------
+          timeDesign Summary
+------------------------------------------------------------------
+
+Hold views included:
+ bc 
+
++--------------------+---------+---------+---------+
+|     Hold mode      |   all   | reg2reg | default |
++--------------------+---------+---------+---------+
+|           WNS (ns):| -0.071  | -0.071  |  0.055  |
+|           TNS (ns):| -2.947  | -2.947  |  0.000  |
+|    Violating Paths:|   45    |   45    |    0    |
+|          All Paths:|   78    |   60    |   78    |
++--------------------+---------+---------+---------+
+
+Density: 74.852%
+Routing Overflow: 0.00% H and 0.00% V
+------------------------------------------------------------------
+Reported timing to dir report/timing
+Total CPU time: 0.36 sec
+Total Real time: 0.0 sec
+Total Memory Usage: 1837.222656 Mbytes
+*** timeDesign #20 [finish] : cpu/real = 0:00:00.4/0:00:00.4 (1.0), totSession cpu/real = 0:03:14.4/0:34:06.6 (0.1), mem = 1837.2M
+
+=============================================================================================
+ Final TAT Report : timeDesign #20                                              21.15-s110_1
+=============================================================================================
+ Step Name                  Count        Real  (       % )      Step Total Real / CPU  Scale
+---------------------------------------------------------------------------------------------
+[ ViewPruning            ]      2   0:00:00.0  (   0.1 % )     0:00:00.0 /  0:00:00.0    0.0
+[ OptSummaryReport       ]      1   0:00:00.0  (  10.9 % )     0:00:00.3 /  0:00:00.3    1.0
+[ TimingUpdate           ]      1   0:00:00.1  (  23.7 % )     0:00:00.2 /  0:00:00.2    1.0
+[ FullDelayCalc          ]      1   0:00:00.1  (  18.5 % )     0:00:00.1 /  0:00:00.1    1.1
+[ TimingReport           ]      1   0:00:00.0  (   2.4 % )     0:00:00.0 /  0:00:00.0    0.0
+[ GenerateReports        ]      1   0:00:00.1  (  17.1 % )     0:00:00.1 /  0:00:00.1    1.0
+[ MISC                   ]          0:00:00.1  (  27.4 % )     0:00:00.1 /  0:00:00.1    1.0
+---------------------------------------------------------------------------------------------
+ timeDesign #20 TOTAL               0:00:00.4  ( 100.0 % )     0:00:00.4 /  0:00:00.4    1.0
+---------------------------------------------------------------------------------------------
+

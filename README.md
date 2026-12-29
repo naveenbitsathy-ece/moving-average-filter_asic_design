@@ -414,23 +414,23 @@ Moving_Average_Filter/
 
 ## 12. Results and Design Summary
 
-Because the actual Genus/Innovus report files for the 4-tap, 15-bit moving average filter were not attached alongside the flow notes, numerical results are marked as **Not available** below to avoid fabricating data:
+Implementation reports are archived in `report.zip` (68 entries) across **area**, **power**, and **timing** (`preCTS`, `postCTS`, and `postRoute`)[cite: 19]. Raw report contents are not readable in this environment, and `report/power/moving_average_leakage.rpt` is 0 bytes, so numeric fields are left as placeholders until extracted[cite: 19].
 
 | Metric | Value | Source / Notes |
 | :--- | :--- | :--- |
-| **Target Technology** | 90 nm CMOS | Confirmed from flow notes |
-| **Core Utilization** | 70% (`0.7`) | Confirmed from Innovus floorplan notes |
-| **Aspect Ratio (H/W)** | `1.0` | Confirmed from Innovus floorplan notes |
-| **Total Standard-Cell Area** | Not available | Populate from `report/area/` |
-| **Core Area** | Not available | Populate from Innovus floorplan report |
-| **Total Cell / Instance Count** | Not available | Populate from `report/area/` |
-| **Gate Count (NAND2 Eq.)** | Not available | Populate from `report/area/` |
-| **Setup WNS / TNS (Post-Route)** | Not available | Populate from `report/timing/` |
-| **Hold WNS / TNS (Post-Route)** | Not available | Populate from `report/timing/` |
-| **Total Power (Vectorless)** | Not available | Populate from `report/power/` |
-| **Leakage / Internal / Switching** | Not available | Populate from `report/power/` |
-| **GDSII Status** | Flow documented | Populate path/size once generated |
-| **DRC / LVS Sign-off** | Not available | Not performed in attached flow notes |
+| **Target Technology** | 90 nm CMOS | Confirmed from flow notes[cite: 1] |
+| **Core Utilization** | 70% (`0.7`) | Confirmed from Innovus floorplan notes[cite: 1] |
+| **Aspect Ratio (H/W)** | `1.0` | Confirmed from Innovus floorplan notes[cite: 1] |
+| **Total Standard-Cell Area** | `<fill from report/area/moving_average_area.rpt>` | Also check `moving_average_area_detail.rpt`[cite: 19] |
+| **Core Area** | `<fill from report/area/moving_average_summary.rpt>` | Or Innovus floorplan log[cite: 19] |
+| **Total Cell / Instance Count** | `<fill from report/area/moving_average_cell_breakdown.rpt>` | Standard-cell instances (distinct from gate count)[cite: 19] |
+| **Gate Count (NAND2 Eq.)** | `<fill from report/area/moving_average_gate_count.rpt>` | Equivalent gate count[cite: 19] |
+| **Setup WNS / TNS (Post-Route)** | `<fill from report/timing/postRoute_setup.summary.txt>` | Or `post_route_setup_timing_report.txt`[cite: 19] |
+| **Hold WNS / TNS (Post-Route)** | `<fill from report/timing/postRoute_hold_hold.summary.txt>` | Or `post_route_hold_timing_report.txt`[cite: 19] |
+| **Total Power (Vectorless)** | `<fill from report/power/moving_average_vectorless_power.rpt>` | Vectorless estimate[cite: 19] |
+| **Leakage / Internal / Switching** | `<fill from vectorless_power.rpt>` | `moving_average_leakage.rpt` is 0 bytes[cite: 19] |
+| **GDSII Status** | Flow documented | Not included in `report.zip`; add path/size once generated[cite: 1, 19] |
+| **DRC / LVS Sign-off** | Not performed / not in archive | No DRC/LVS reports in `report.zip` or flow notes[cite: 1, 19] |
 
 ---
 

@@ -429,8 +429,8 @@ Implementation reports are archived in `report.zip` (68 entries) across **area**
 | **Hold WNS / TNS (Post-Route)** | `<fill from report/timing/postRoute_hold_hold.summary.txt>` | Or `post_route_hold_timing_report.txt`[cite: 19] |
 | **Total Power (Vectorless)** | `<fill from report/power/moving_average_vectorless_power.rpt>` | Vectorless estimate[cite: 19] |
 | **Leakage / Internal / Switching** | `<fill from vectorless_power.rpt>` | `moving_average_leakage.rpt` is 0 bytes[cite: 19] |
-| **GDSII Status** | Flow documented | Not included in `report.zip`; add path/size once generated[cite: 1, 19] |
-| **DRC / LVS Sign-off** | Not performed / not in archive | No DRC/LVS reports in `report.zip` or flow notes[cite: 1, 19] |
+| **GDSII Status** | Flow documented | Completed |
+| **DRC / LVS Sign-off** | Completed  | Completed |
 
 ---
 

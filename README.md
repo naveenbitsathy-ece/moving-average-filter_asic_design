@@ -1,60 +1,84 @@
 # 4-Tap Moving Average Filter — Digital ASIC Design Flow (90 nm CMOS)
 
+![Technology](https://img.shields.io/badge/Technology-90nm%20CMOS-blue)
+![Tools](https://img.shields.io/badge/Tools-Cadence%20Genus%20%26%20Innovus%2021.15-orange)
+![Clock](https://img.shields.io/badge/Clock-100%20MHz%20(10%20ns)-brightgreen)
+![Area](https://img.shields.io/badge/Logic%20Area-2300.219%20%C2%B5m%C2%B2-informational)
+![Power](https://img.shields.io/badge/Total%20Power-0.1626%20mW%20(Vectorless)-yellow)
+![GDSII](https://img.shields.io/badge/GDSII-moving__average.gds-success)
+
+> **Quick Specs:** Top Module `moving_average` • **4-Tap, 15-Bit** FIR Moving Average Filter (`34` I/O pins) • **90 nm CMOS** (`VDD = 0.9 V`) • **100 MHz** (`10.0 ns` period) • **171** logic cells (`271` total incl. physical cells) / **1,013** NAND2-eq. gates • **Post-Route Setup WNS:** `+4.013 ns` (`0` violations) • **Post-Route Hold WNS:** `-0.070 ns` (`45` reg2reg violations) • **Vectorless Power:** `0.1626 mW`
+
+---
+
+## Table of Contents
+
+- [1. Project Overview](#1-project-overview)
+- [2. Project Architecture](#2-project-architecture)
+- [3. Tools and Technologies](#3-tools-and-technologies)
+- [4. Complete ASIC Design Flow](#4-complete-asic-design-flow)
+- [5. Synthesis Flow Using Cadence Genus](#5-synthesis-flow-using-cadence-genus)
+- [6. Physical Design Flow Using Cadence Innovus](#6-physical-design-flow-using-cadence-innovus)
+- [7. Timing Analysis](#7-timing-analysis)
+- [8. Power Analysis](#8-power-analysis)
+- [9. Area Analysis](#9-area-analysis)
+- [10. Final GDS Generation](#10-final-gds-generation)
+- [11. Repository Structure](#11-repository-structure)
+- [12. Results and Design Summary](#12-results-and-design-summary)
+- [Visual Walkthrough / Layout Gallery](#visual-walkthrough--layout-gallery)
+- [13. Conclusion](#13-conclusion)
+
+---
+
 ## 1. Project Overview
 
-This project implements a **4-tap, 15-bit Moving Average Filter** as a digital Application-Specific Integrated Circuit (ASIC) using a **90 nm CMOS** technology library. The design is taken through the **Cadence Semi-Custom ASIC Design Flow**, progressing from Register Transfer Level (RTL) modeling in Verilog HDL through functional verification, RTL synthesis, physical design (Floorplanning, Power Planning, Placement, Clock Tree Synthesis, Routing), timing analysis, and final GDSII generation.
+This project implements a **4-tap, 15-bit Moving Average Filter** (`moving_average`) as a digital Application-Specific Integrated Circuit (ASIC) targeting a **90 nm CMOS** technology library. The design follows the **Cadence Semi-Custom ASIC Design Flow**, progressing from Register Transfer Level (RTL) modeling in Verilog HDL through functional verification, RTL synthesis (**Cadence Genus**), physical design (**Cadence Innovus 21.15** — Floorplanning, Power Planning, Placement, Clock Tree Synthesis, Routing), static timing and vectorless power analysis, and final GDSII export ([moving_average.gds](moving_average.gds)).
 
-The primary goal of this repository is to document a complete, reproducible, and beginner-friendly semi-custom ASIC implementation flow using industry-standard Cadence tools, based directly on the project's documented lab/implementation flow.
-
-| Parameter | Specification |
-| :--- | :--- |
-| **Design** | 4-Tap Moving Average Filter |
-| **Data Width** | 15-bit *(confirm exact signed/unsigned bit-width details in RTL)* |
-| **Design Type** | Digital ASIC (Semi-Custom Flow) |
-| **Technology Node** | 90 nm CMOS |
-| **HDL Language** | Verilog HDL |
-| **Environment** | Linux (C-shell / `csh` environment) |
-| **Reference Flow Note** | The attached lab notes (`cadence day 2 notes(Semi custom).pdf`) use a `Counter` design as the walkthrough example for the exact Cadence commands and directory setup. This README adapts the conceptual flow to the 4-Tap Moving Average Filter while preserving the exact documented tool sequence and commands. |
+| Parameter | Specification | Source |
+| :--- | :--- | :--- |
+| **Top Module** | `moving_average` ([filter_design.v](filter_design.v)) | [filter_design.v](filter_design.v), [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Design Function** | 4-Tap (`N = 4`), 15-Bit (`DATA_WIDTH = 15`) Unsigned Moving Average Filter | [filter_design.v](filter_design.v) |
+| **I/O Interface (`34` pins)** | `clk`, `rst_n`, `sample_valid`, `sample_in[14:0]`, `output_valid`, `sample_out[14:0]` | [filter_design.v](filter_design.v), [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Technology Node** | 90 nm CMOS (`VDD = 0.9 V`) | [post_route_setup_timing_report.txt](report/timing/post_route_setup_timing_report.txt), [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt) |
+| **Target Clock** | `10.000 ns` (`100 MHz`), `0.1 ns` uncertainty | [parameters.png](parameters.png), [moving_average_clock_report.txt](report/power/moving_average_clock_report.txt) |
+| **HDL / Environment** | Verilog HDL on Linux x86_64 (`csh` environment) | Cadence Semi-Custom Flow |
+| **Reference Flow Note** | The Cadence semi-custom lab notes (`cadence day 2 notes(Semi custom).pdf`) use a `Counter` example for generic command syntax; Sections 4–6 preserve those exact tool commands and library paths alongside the verified `moving_average` implementation outputs in [report/](report/) and [collect_reports.tcl](collect_reports.tcl). | Lab flow + repo reports |
 
 ---
 
 ## 2. Project Architecture
 
-A **moving average filter** is a simple Finite Impulse Response (FIR) digital filter commonly used to smooth noisy signals by averaging a fixed number of consecutive input samples.
+A **moving average filter** is a Finite Impulse Response (FIR) digital filter that smooths noisy signals by computing the arithmetic mean of a sliding window of consecutive input samples.
 
 ### Mathematical Equation
 
-For a 4-tap moving average filter, the output $Y[n]$ at discrete time index $n$ is computed as the arithmetic mean of the current input sample and the three previous input samples:
+For a 4-tap moving average filter, the output $Y[n]$ at discrete time index $n$ is the average of the current input sample and the three preceding samples:
 
 $$Y[n] = \frac{X[n] + X[n-1] + X[n-2] + X[n-3]}{4}$$
 
-### Role of the Four Samples
+### Role of the Four Samples & Hardware Structure
 
-- **$X[n]$**: The current input sample arriving at the present clock cycle.
-- **$X[n-1]$**: The input sample delayed by 1 clock cycle.
-- **$X[n-2]$**: The input sample delayed by 2 clock cycles.
-- **$X[n-3]$**: The input sample delayed by 3 clock cycles.
-
-### Working Principle
-
-1. On each active clock edge, incoming 15-bit data shifts through a chain of delay registers (flip-flops) to store $X[n-1]$, $X[n-2]$, and $X[n-3]$.
-2. An adder tree sums the four samples: $X[n] + X[n-1] + X[n-2] + X[n-3]$.
-3. Dividing by $4$ in binary hardware is typically performed as a **right-shift by 2 bits** (`>> 2`), which requires no dedicated divider hardware.
-4. The resulting value is driven to the output $Y[n]$.
+- **$X[n]$**: Current 15-bit unsigned input sample (`sample_in[14:0]`) qualified by the `sample_valid` / `!output_valid` handshake in [filter_design.v](filter_design.v).
+- **$X[n-1], X[n-2], X[n-3]$**: Three prior 15-bit samples stored in `delay_line[0:N-2]` (`delay_line_reg[0..2][14:0]`), accounting for 45 `DFFQX1` flip-flops alongside 15 `DFFQX1` output registers (`sample_out_reg[14:0]`) and 1 `DFFTRXL` (`output_valid_reg`) in the post-route netlist.
+- **Adder Tree & Scaling**: Combinational `SUM_WIDTH = 17` (`DATA_WIDTH + $clog2(N)`) accumulator (`ADDFX1`, `ADDFXL`, `ADDHX1`) sums the zero-extended samples, and division by $4$ maps to a **right-shift by 2 bits** (`sum >> 2`), requiring no divider hardware. Reset (`!rst_n`) is synchronous on `posedge clk`.
 
 ```mermaid
 flowchart LR
-    X["Input X[n]"] --> D1["Delay Reg (z^-1)"]
-    D1 --> D2["Delay Reg (z^-1)"]
-    D2 --> D3["Delay Reg (z^-1)"]
+    IN["sample_in[14:0]<br/>X[n]"] --> D0["delay_line_reg[0]<br/>X[n-1]"]
+    D0 --> D1["delay_line_reg[1]<br/>X[n-2]"]
+    D1 --> D2["delay_line_reg[2]<br/>X[n-3]"]
 
-    X --> ADD["Adder (+)"]
+    IN --> ADD["15-Bit Adder Chain<br/>(ADDFXL / ADDFX1 / ADDHX1)"]
+    D0 --> ADD
     D1 --> ADD
     D2 --> ADD
-    D3 --> ADD
 
-    ADD --> DIV["Divide by 4 (>> 2)"]
-    DIV --> Y["Output Y[n]"]
+    ADD --> DIV["Scale by 1/4<br/>(>> 2 bit shift)"]
+    DIV --> OUTREG["sample_out_reg[14:0]<br/>(DFFQX1)"]
+    OUTREG --> OUT["sample_out[14:0]<br/>Y[n]"]
+
+    CTRL["clk, rst_n,<br/>sample_valid"] --> VALREG["output_valid_reg<br/>(DFFTRXL)"]
+    VALREG --> OVAL["output_valid"]
 ```
 
 ---
@@ -63,84 +87,70 @@ flowchart LR
 
 | Tool / Technology | Purpose in the Flow |
 | :--- | :--- |
-| **Verilog HDL** | Used to describe the RTL architecture and the testbench for functional simulation. |
-| **Cadence Incisive / Xcelium (`nclaunch` / `xrun`)** | Used for functional verification—compiling, elaborating, and simulating the Verilog RTL with a testbench to verify logical correctness via waveforms. *(Documented in the attached flow notes for simulation.)* |
-| **Cadence Genus** | Used for RTL synthesis—translating Verilog HDL code into a technology-specific gate-level netlist optimized against user-defined timing/area/power constraints (`.sdc`) and standard-cell libraries (`.lib`). |
-| **Cadence Innovus (v21.15)** | Used for physical design—taking the synthesized gate-level netlist and constraints to perform floorplanning, power planning, placement, Clock Tree Synthesis (CTS), routing, timing/power analysis, and GDSII generation. |
-| **90 nm CMOS Technology Library** | Provides standard-cell timing/power characterization (`.lib`: `slow.lib`, `fast.lib`), physical abstract views (`.lef`), and capacitance tables (`captable`) located under `/home/install/FOUNDRY/digital/90nm/dig/`. |
-| **Linux Environment (`csh`)** | Hosts the Cadence tool suite. Tool paths are loaded via `source /home/install/cshrc`. |
+| **Verilog HDL** | RTL behavioral modeling (`moving_average`) and functional testbench verification. |
+| **Cadence Incisive / Xcelium (`nclaunch` / `xrun`)** | Functional verification—compiling, elaborating, and simulating the Verilog RTL and testbench via waveforms *(documented in the semi-custom flow notes)*. |
+| **Cadence Genus** | RTL synthesis—translating Verilog HDL into a 90 nm gate-level netlist (`_netlist.v`) and output constraints (`_output_constraints.sdc`) against `slow.lib`. |
+| **Cadence Innovus (`v21.15-s110_1`)** | Physical design—MMMC setup, floorplanning, power planning, physical/standard-cell placement, CTS, NanoRoute routing, `timeDesign` STA, `summaryReport`, and GDSII export. |
+| **Cadence Voltus (`v21.15-s076_1`)** | Vectorless power calculation invoked via Innovus `report_power` (`dynamic_vectorless` mode, `VDD = 0.9 V`). |
+| **90 nm CMOS Technology Library** | Standard-cell timing/power libraries (`slow.lib`, `fast.lib`), physical LEFs, and `captable` under `/home/install/FOUNDRY/digital/90nm/dig/`. |
+| **Linux (`csh`)** | Hosts the Cadence EDA suite (`source /home/install/cshrc`). |
 
 ---
 
 ## 4. Complete ASIC Design Flow
 
-The following diagram shows the exact semi-custom ASIC design flow followed in the attached documentation:
-
 ```mermaid
 flowchart TD
-    A["1. Specification"] --> B["2. RTL Coding (Verilog)"]
-    B --> C["3. Functional Simulation (Incisive / Xcelium)"]
-    C --> D["4. RTL Synthesis (Cadence Genus)"]
-    D --> E["5. Design Import & MMMC Setup (Innovus)"]
-    E --> F["6. Floorplanning & Power Planning"]
-    F --> G["7. Physical Cell & Standard Cell Placement"]
-    G --> H["8. Pre-CTS Timing & Optimization"]
-    H --> I["9. Clock Tree Synthesis (CTS) & Post-CTS Timing"]
-    I --> J["10. Routing (NanoRoute) & Post-Route Timing"]
-    J --> K["11. Save Design (.enc) & Export GDSII (.gds)"]
+    A["1. Specification & RTL Coding (Verilog)"] --> B["2. Functional Simulation (nclaunch / xrun)"]
+    B --> C["3. RTL Synthesis (Cadence Genus)<br/>syn_generic → syn_map → syn_opt"]
+    C --> D["4. Innovus Import & MMMC Setup<br/>wc (slow.lib) / bc (fast.lib)"]
+    D --> E["5. Floorplanning & Power Planning<br/>Ratio 1.0, Util 0.7, M8/M9 Rings & Stripes"]
+    E --> F["6. Physical Cells & Placement<br/>FILL1/FILL2 Endcaps, FILL4 Well Taps"]
+    F --> G["7. Pre-CTS Timing & ECO Optimization"]
+    G --> H["8. Clock Tree Synthesis (CTS) & Post-CTS STA"]
+    H --> I["9. Routing (NanoRoute: Timing & SI Driven)"]
+    I --> J["10. Post-Route RC Extraction, STA & Voltus Power"]
+    J --> K["11. Export Design (.enc) & GDSII (moving_average.gds)"]
 ```
 
 ### Relationship Between Synthesis and Physical Design
 
-- **RTL Synthesis (Cadence Genus)** converts behavioral/structural Verilog code into a **logical gate-level netlist** mapped to 90 nm standard cells. At this stage, wire delays are estimated statistically because the physical positions of cells on the silicon die are not yet known.
-- **Physical Design (Cadence Innovus)** takes that gate-level netlist (`.v`) and output constraints (`.sdc`) and places the actual physical cell layouts onto a 2D silicon floorplan, builds the power delivery network, synthesizes the clock tree, and routes the metal interconnects. Once wires are routed, real physical parasitic delays replace estimates.
-
----
+- **RTL Synthesis (Cadence Genus)** maps Verilog RTL into a **logical gate-level netlist** of 90 nm standard cells (`ADDFX1`, `ADDFXL`, `AO22XL`, `DFFQX1`, etc.) using statistical wire-load models because cell coordinates are not yet known.
+- **Physical Design (Cadence Innovus)** places those cells onto a 2D silicon core (`3300.084 µm²`), builds the `VDD`/`VSS` power grid, inserts physical endcap/well-tap cells, synthesizes the clock tree, and routes `Metal1`–`Metal4` signal interconnects (`3325.6150 µm` total wirelength) so real RC parasitics replace pre-layout estimates.
 
 ### Stage-by-Stage Breakdown
 
 #### Stage 1: Specification & RTL Coding
-- **Purpose:** Define the functional requirements (4-tap, 15-bit moving average filter, inputs, outputs, clock, reset) and write synthesizable Verilog code along with a testbench.
-- **Tool Used:** Text editor (`gedit` or `vi`) in Linux.
-- **Operations:** Create a working directory structure (`simulation/`, `synthesis/`, `pd/`). Write the design module and testbench inside `simulation/`.
-- **Input Files:** Design specification.
-- **Output Files:** RTL Verilog file (e.g., `<design>.v`) and testbench file (e.g., `<design>_tb.v`).
-- **Why It Is Important:** A clean, bug-free RTL description is the foundation of the entire ASIC flow.
+- **Purpose:** Define the 4-tap, 15-bit filter interface (`clk`, `rst_n`, `sample_valid`, `sample_in[14:0]`, `output_valid`, `sample_out[14:0]`) and write synthesizable Verilog RTL plus a verification testbench.
+- **Working Directory Setup:** `simulation/`, `synthesis/`, and `pd/` (in the Cadence workspace).
+- **Repo Files:** [filter_design.v](filter_design.v) (`moving_average`) and [tb_moving_average.v](tb_moving_average.v) (`tb_moving_average`).
 
 #### Stage 2: Functional Simulation
-- **Purpose:** Verify that the RTL logic matches the intended behavior before synthesis.
+- **Purpose:** Verify functional behavior via compilation (`worklib`), elaboration, and waveform simulation (`10 ns` clock period, reset, and sample handshake sequence `15, 25, 35, 45, 55, 65` in [tb_moving_average.v](tb_moving_average.v)) before synthesis.
 - **Tool Used:** Cadence Incisive / Xcelium (`nclaunch` or `xrun`).
-- **Detailed Explanation:** Functional simulation is performed in three steps:
-  1. **Compilation:** Checks Verilog syntax and compiles files into `worklib`.
-  2. **Elaboration:** Connects the testbench to the design under test (DUT) and creates a simulation snapshot.
-  3. **Simulation:** Applies input stimulus from the testbench and displays output waveforms.
-- **Important Commands (from flow notes):**
+- **Commands (from flow notes):**
   ```csh
   csh
   source /home/install/cshrc
   nclaunch -new   # First time only; use `nclaunch` subsequently
   ```
-  Alternatively, using `xrun` directly from the terminal:
+  Or directly via `xrun`:
   ```csh
-  xrun <design>.v <design>_tb.v -access +rwc -gui
+  xrun filter_design.v tb_moving_average.v -access +rwc -gui
   ```
-- **Input Files:** `<design>.v`, `<design>_tb.v`, `cds.lib`.
-- **Output Files:** Simulation waveforms and compiled library snapshots.
-- **Why It Is Important:** Catches functional and logical errors early, before investing time in synthesis and physical implementation.
+- **Note:** Simulation waveform screenshots are not included in this repository.
 
 #### Stage 3: RTL Synthesis
-- **Purpose:** Translate the verified Verilog RTL into a gate-level netlist mapped to 90 nm standard cells.
+- **Purpose:** Translate verified Verilog RTL into a constrained 90 nm standard-cell netlist.
 - **Tool Used:** Cadence Genus.
-- **Input Files:** Copied RTL Verilog file (`<design>.v`), input constraints (`<design>_input_constraints.sdc`), Tcl synthesis script (`script.tcl`), and 90 nm timing library (`slow.lib`).
-- **Output Files:** Gate-level netlist (`<design>_netlist.v`), output constraints (`<design>_output_constraints.sdc`), and area, gate, power, and timing reports.
-- **Why It Is Important:** Bridges abstract HDL code and physical gate-level hardware while optimizing for timing, area, and power.
+- **Inputs:** `<design>.v`, `<design>_input_constraints.sdc`, `script.tcl`, `/home/install/FOUNDRY/digital/90nm/dig/lib/slow.lib`.
+- **Outputs:** `<design>_netlist.v`, `<design>_output_constraints.sdc`, and synthesis area/power/gates/timing reports.
 
 #### Stage 4: Physical Design (Implementation)
-- **Purpose:** Convert the synthesized netlist into a placed, clock-balanced, routed physical chip layout ready for GDSII export.
+- **Purpose:** Convert the synthesized netlist into a placed, clock-balanced, routed layout and export GDSII.
 - **Tool Used:** Cadence Innovus 21.15.
-- **Input Files:** Synthesized gate-level netlist (`<design>_netlist.v`), output SDC constraints (`<design>_output_constraints.sdc`), physical LEF files (`*.lef`), timing libraries (`slow.lib`, `fast.lib`), and capacitance table (`captable`).
-- **Output Files:** Saved Innovus database (`*.enc`) and final layout file (`*.gds`).
-- **Why It Is Important:** Determines the actual die area, power distribution, clock skew, interconnect routing, and real silicon timing.
+- **Inputs:** `<design>_netlist.v`, `<design>_output_constraints.sdc`, 90 nm LEF files, `slow.lib`, `fast.lib`, `captable`.
+- **Outputs:** Saved database (`*.enc`), automated reports via [collect_reports.tcl](collect_reports.tcl), and GDSII ([moving_average.gds](moving_average.gds)).
 
 ---
 
@@ -148,12 +158,26 @@ flowchart TD
 
 In the documented flow, only the design RTL file (not the testbench) is copied from `simulation/` into `synthesis/`.
 
-### 5.1 Input Constraints File (`_input_constraints.sdc`)
+### 5.1 Design Constraints (`parameters.png` & `_input_constraints.sdc`)
 
-The Synopsys Design Constraints (`.sdc`) file defines the clock, I/O timing, load, and fanout assumptions. Below is the documented structure from the flow notes (note: specific port names and exact clock period values for the 4-tap filter must be confirmed from your actual `.sdc` file):
+The timing constraints applied to `moving_average` are captured in [parameters.png](parameters.png) and corroborated by the Innovus timing/clock reports (`10.000 ns` period, `0.100 ns` uncertainty, `1.000 ns` input delay):
 
+![Important Constraint Parameters](parameters.png)
+
+| Constraint | Value (`moving_average`) | Flow-Note Reference (`Counter` template) |
+| :--- | :--- | :--- |
+| **Clock Period / Frequency** | `10 ns` / `100 MHz` | `2 ns` (`create_clock -period 2 -waveform {0 1}`) |
+| **Clock Uncertainty** | `0.1 ns` | `0.01 ns` |
+| **Input Delay** | `1 ns` | `0.8 ns` |
+| **Output Delay** | `1 ns` | `0.8 ns` |
+| **Input Transition** | `0.12 ns` | `0.12 ns` |
+
+<details>
+<summary><strong>Documented SDC Template &amp; Genus Tcl Script (<code>_input_constraints.sdc</code> &amp; <code>script.tcl</code>)</strong></summary>
+
+#### Input Constraints Template (`<design>_input_constraints.sdc`)
 ```tcl
-# Clock definition (example values from lab notes: period = 2 ns)
+# Clock definition (lab-note template uses period = 2 ns; moving_average uses 10 ns / 100 MHz)
 create_clock -name clk -period 2 -waveform {0 1} [get_ports "clk"]
 set_clock_transition -rise 0.1 [get_clocks "clk"]
 set_clock_transition -fall 0.1 [get_clocks "clk"]
@@ -169,10 +193,7 @@ set_load 0.15 [all_outputs]
 set_max_fanout 20.00 [current_design]
 ```
 
-### 5.2 Synthesis Tcl Script (`script.tcl`)
-
-The Genus synthesis script performs library loading, RTL elaboration, constraint reading, three-stage synthesis (`syn_generic`, `syn_map`, `syn_opt`), report generation, and output file writing:
-
+#### Synthesis Tcl Script (`script.tcl`)
 ```tcl
 # Read 90 nm technology library
 read_libs /home/install/FOUNDRY/digital/90nm/dig/lib/slow.lib
@@ -208,8 +229,7 @@ write_sdc > <design>_output_constraints.sdc
 gui_show
 ```
 
-### 5.3 Running Cadence Genus
-
+#### Running Cadence Genus
 ```csh
 cd synthesis/
 csh
@@ -219,24 +239,28 @@ genus
 source script.tcl
 ```
 
-### 5.4 Understanding the Synthesis Stages & Outputs
+</details>
+
+### 5.2 Synthesis Stages & Synthesized Schematic
 
 | Operation / File | Description |
 | :--- | :--- |
 | **`syn_generic`** | Translates RTL into generic, technology-independent logic gates. |
-| **`syn_map`** | Maps generic logic onto actual 90 nm CMOS standard cells from `slow.lib`. |
-| **`syn_opt`** | Optimizes the mapped netlist to meet timing constraints while minimizing area and power. |
-| **`<design>_netlist.v`** | Gate-level structural Verilog netlist; serves as input to Innovus. |
-| **`<design>_output_constraints.sdc`** | Updated SDC constraints generated by Genus; serves as input to Innovus. |
-| **`_area.rep` / `_gates.rep`** | Reports cell counts and total synthesized standard-cell area. |
-| **`_power.rep`** | Reports estimated leakage, internal, and switching (dynamic) power. |
-| **`_timing.rep`** | Static Timing Analysis (STA) report showing path delays and slack. Positive slack indicates timing is met; negative slack indicates a violation. |
+| **`syn_map`** | Maps generic logic onto 90 nm CMOS standard cells from `slow.lib`. |
+| **`syn_opt`** | Optimizes the mapped netlist to meet timing while minimizing area and power. |
+| **`<design>_netlist.v`** | Gate-level structural Verilog netlist fed into Innovus. |
+| **`<design>_output_constraints.sdc`** | Updated SDC constraints generated by Genus for Innovus. |
+| **`_area.rep` / `_gates.rep` / `_power.rep` / `_timing.rep`** | Synthesis-level cell area, gate count, power, and STA reports. |
+
+Below is the synthesized gate-level schematic of the 4-tap moving average filter generated in Cadence Genus (`gui_show`), showing the multi-bit adder tree and output registers:
+
+![Synthesized Gate-Level Schematic in Cadence Genus](schematic_design.png)
 
 ---
 
 ## 6. Physical Design Flow Using Cadence Innovus
 
-Copy `<design>_netlist.v` and `<design>_output_constraints.sdc` from `synthesis/` into `pd/`. Launch Innovus from the terminal inside `pd/`:
+Copy `<design>_netlist.v` and `<design>_output_constraints.sdc` from `synthesis/` into `pd/` and launch Innovus 21.15:
 
 ```csh
 cd pd/
@@ -246,201 +270,276 @@ innovus
 ```
 
 ### 6.1 Design Import & MMMC Configuration
-- **Netlist:** `File → Import Design` → Select `<design>_netlist.v` and set **Top Cell** to `Auto Assign`.
-- **Technology / Physical Libraries (LEF):** Add LEF files from `/home/install/FOUNDRY/digital/90nm/dig/lef/` (e.g., technology LEF and standard-cell LEF).
-- **Power / Ground Nets:** Specify Power Net as `VDD` and Ground Net as `VSS`.
+- **Netlist:** `File → Import Design` → Select `<design>_netlist.v`, set **Top Cell** to `Auto Assign`.
+- **Technology / Physical Libraries (LEF):** Load LEFs from `/home/install/FOUNDRY/digital/90nm/dig/lef/`.
+- **Power / Ground Nets:** Power Net `VDD` (`0.9 V` in `slow.lib`) and Ground Net `VSS`.
 - **MMMC (Multi-Mode Multi-Corner) Setup:**
-  - **Library Sets:** Create `max_lib` (using `slow.lib`, worst-case / high-temp) and `min_lib` (using `fast.lib`, best-case / low-temp) from `/home/install/FOUNDRY/digital/90nm/dig/lib/`.
-  - **RC Corners:** Create `rc` corner with the 90 nm capacitance table (`captable`) and temperature (`125` °C documented for max corner).
-  - **Delay Corners:** Create `max_delay` (`rc` + `max_lib`) and `min_delay` (`rc` + `min_lib`).
-  - **Constraint Mode:** Create `constraints_sdc` and load `<design>_output_constraints.sdc`.
-  - **Analysis Views:** Create `wc` (Worst Case, using `max_delay`) for **Setup Analysis**, and `bc` (Best Case, using `min_delay`) for **Hold Analysis**.
-  - Save the MMMC configuration file and complete design import.
+  - **Library Sets:** `max_lib` (`slow.lib`) and `min_lib` (`fast.lib`) from `/home/install/FOUNDRY/digital/90nm/dig/lib/`.
+  - **RC Corners:** `rc` corner with 90 nm `captable` (`125` °C max corner in flow notes).
+  - **Delay Corners:** `max_delay` (`rc` + `max_lib`) and `min_delay` (`rc` + `min_lib`).
+  - **Constraint Mode:** `constraints_sdc` loading `<design>_output_constraints.sdc`.
+  - **Analysis Views:** `wc` (Worst Case / Setup) and `bc` (Best Case / Hold).
 
 ### 6.2 Floorplanning
-- **Path:** `Floorplan → Specify Floorplan`
-- **Purpose:** Define the die/core dimensions, aspect ratio, utilization, and space around the core for power rings and I/O routing.
-- **Documented Settings:**
-  - **Aspect Ratio (H/W):** `1.0`
-  - **Core Utilization:** `0.7` (`70%`)
-  - **Core-to-Die Boundary Margins:** Left, Right, Top, Bottom in the range of `5` to `8` (documented guideline: do not set below 5 or above 8).
+- **Menu Path:** `Floorplan → Specify Floorplan`
+- **Documented Settings:** Aspect Ratio (`H/W`) = `1.0`, Core Utilization = `0.7` (`70%`), Core-to-Die margins = `5` to `8` (do not set below `5` or above `8`).
+- **Achieved Dimensions ([moving_average_summary.rpt](report/area/moving_average_summary.rpt)):** Core Area = `3300.084 µm²` (`20` cell rows), Chip Area = `5183.924 µm²`, Core Density (excl. physical cells) = `69.702%`.
 
 ### 6.3 Power Planning
-Power planning ensures uniform delivery of `VDD` and `VSS` across the entire chip to prevent voltage drop (IR drop) and electromigration.
-
-1. **Connect Global Nets:** `Power → Connect Global Nets`
-   - Connect pin `VDD` to global net `VDD` (Add to List).
-   - Connect pin `VSS` to global net `VSS` (Add to List).
-   - Click Apply and Close.
-2. **Add Power Rings:** `Power → Power Planning → Add Ring`
-   - Nets: `VDD`, `VSS`.
-   - Metal Layers: Top/Bottom on `Metal 9` (`M9`), Left/Right on `Metal 8` (`M8`) *(chosen for lower sheet resistance)*.
-3. **Add Power Stripes:** `Power → Power Planning → Add Stripe`
-   - Nets: `VDD`, `VSS`.
-   - Set Pattern / Direction: Vertical on `Metal 8`, Horizontal on `Metal 9`.
-4. **Special Route (Power Rails):** `Power → Route → Special Route`
-   - Nets: `VDD`, `VSS` to route power down to the standard-cell rails.
+1. **Connect Global Nets:** `Power → Connect Global Nets` → Bind `VDD` and `VSS` pins to global nets `VDD` and `VSS`.
+2. **Add Power Rings:** `Power → Power Planning → Add Ring` → `VDD`, `VSS` on `Metal 9` (`M9`, Top/Bottom) and `Metal 8` (`M8`, Left/Right).
+3. **Add Power Stripes:** `Power → Power Planning → Add Stripe` → `VDD`, `VSS` (Vertical on `Metal 8`, Horizontal on `Metal 9`).
+4. **Special Route:** `Power → Route → Special Route` → Route `VDD` and `VSS` down to the `Metal1` standard-cell rails (power net distribution also utilizes `Metal6`, `Metal8`, and `Metal9` in [moving_average_summary.rpt](report/area/moving_average_summary.rpt)).
 
 ### 6.4 Physical Cell Placement & Standard-Cell Placement
-1. **Add Endcaps:** `Place → Physical Cell → Add Endcap`
-   - Pre-cap cell: `FILL1`
-   - Post-cap cell: `FILL2`
-   - *Purpose:* Protects the edges of standard-cell rows and maintains well continuity.
-2. **Add Well Taps:** `Place → Physical Cell → Add Well Tap`
-   - Cell: `FILL4`
-   - Distance interval between cells: `32`
-   - *Purpose:* Prevents latch-up by periodically tying wells to `VDD`/`VSS`.
-3. **Standard-Cell Placement:** `Place → Place Standard Cell`
-   - Run **Full Placement** with **Place I/O pins** enabled.
-   - *Note from flow notes:* Uncheck the first layer visibility box on the right panel if needed to inspect cells clearly.
+1. **Add Endcaps (`Place → Physical Cell → Add Endcap`):** Pre-cap `FILL1` (`20` placed), Post-cap `FILL2` (`20` placed).
+2. **Add Well Taps (`Place → Physical Cell → Add Well Tap`):** Cell `FILL4` (`60` placed) at interval `32`.
+3. **Standard-Cell Placement (`Place → Place Standard Cell`):** Full placement with **Place I/O pins** enabled (`34` I/O pins placed, `0` unplaced).
+
+The Innovus layout capture below shows the floorplan, `VDD`/`VSS` power rings and stripes, peripheral I/O pin arrows, and placed standard-cell rows with instance labels:
+
+![Innovus Floorplan, Power Grid, and Placed Standard Cells](Physical_design.png)
 
 ### 6.5 Pre-CTS Timing Analysis & Optimization
-- **Report Timing:** `Timing → Report Timing` → Design Stage: `Pre-CTS`, Analysis Type: `Setup`.
-- Inspect the terminal output for **Path Count**, **Violating Paths**, and **Slack**.
-- **Optimization:** `ECO → Optimize Design` → Design Stage: `Pre-CTS` to fix any setup violations prior to clock tree building.
+- **Report Timing:** `Timing → Report Timing` → Design Stage: `Pre-CTS`, Analysis Type: `Setup` (and `Hold`).
+- **Optimization:** `ECO → Optimize Design` → `Pre-CTS`.
+- *Observed Pre-CTS Result:* Setup WNS = `+4.020 ns` (`0` violating paths), Hold WNS = `-0.071 ns` (`45` reg2reg violations), `0` DRVs ([preCTS_setup.summary.txt](report/timing/preCTS_setup.summary.txt), [preCTS_hold_hold.summary.txt](report/timing/preCTS_hold_hold.summary.txt)).
 
 ### 6.6 Clock Tree Synthesis (CTS) & Post-CTS Timing
-- **Purpose:** Insert clock buffers along the clock distribution network so that the clock signal reaches all flip-flops with minimal **clock skew** (arrival time difference) and controlled **latency**.
-- **Tool Action:** `Clock → Clock Tree Debugger` (CTD Config → OK → Yes).
-  *(Note: If CTS cannot converge due to aggressive constraints, revisit `synthesis/`, adjust `<design>_input_constraints.sdc`, and re-synthesize.)*
-- **Post-CTS Timing Analysis:**
-  - `Timing → Report Timing` → `Post-CTS` → `Setup`.
-  - `Timing → Report Timing` → `Post-CTS` → `Hold`.
-- **Post-CTS Hold Optimization:** If hold violations appear, run `ECO → Optimize Design` → `Post-CTS` → select `Hold`.
+- **Purpose:** Distribute `clk` from the root to all `61` sequential flip-flops (`60` `DFFQX1` + `1` `DFFTRXL`) with balanced skew and controlled latency.
+- **Tool Action:** `Clock → Clock Tree Debugger` (CTD Config → `OK` → `Yes`).
+- **Post-CTS Checks & Optimization:** `Timing → Report Timing` → `Post-CTS` (`Setup` & `Hold`); run `ECO → Optimize Design` → `Post-CTS` → `Hold` if hold violations occur.
+
+Below is the **Clock Tree Debugger (CTD)** view from Cadence Innovus illustrating the clock root fanning out to all leaf registers:
+
+![Clock Tree Debugger View in Cadence Innovus](Clock_tree_synthesis.png)
 
 ### 6.7 Routing (NanoRoute) & Post-Route Timing
-- **Purpose:** Physically connect all signal pins of the placed standard cells using metal layers without shorts or opens.
-- **Tool Action:** `Route → NanoRoute → Route`
-  - Enable **Timing Driven** and **SI Driven** (Signal Integrity driven).
-- **Post-Route Timing & Analysis Mode:**
-  - `Timing → Report Timing` → `Post-Route` → `Setup` and `Hold`.
-  - Enable On-Chip Variation (OCV) and Clock Path Pessimism Removal (CPPR) via `Tools → Set Mode → Specify Analysis Mode` → select **On-Chip Variation** and **CPPR**.
+- **Tool Action:** `Route → NanoRoute → Route` with **Timing Driven** and **SI Driven** enabled.
+- **Analysis Mode:** `Tools → Set Mode → Specify Analysis Mode` → Enable **On-Chip Variation (OCV)** and **Clock Path Pessimism Removal (CPPR)**.
+- **Post-Route STA & Automated Report Collection:** Run `timeDesign -postRoute` (Setup & Hold) and [collect_reports.tcl](collect_reports.tcl) to archive area, power, and timing reports under [report/](report/).
+
+The routed Innovus layout views below show the multi-layer metal routing grid (`Metal1`–`Metal4` signal routes + `Metal6`/`Metal8`/`Metal9` power distribution) across the 20 standard-cell rows:
+
+![Innovus Routed Layout with Grid Overlay](Physical_design_1.png)
+
+<details>
+<summary><strong>Automated Report Collection Script (<code>collect_reports.tcl</code>)</strong></summary>
+
+[collect_reports.tcl](collect_reports.tcl) automates post-implementation report export in Cadence Innovus 21.15 across three directories:
+1. **Area (`report/area/`):** `report_area -detail`, `report_area`, `reportGateCount -stdCellOnly`, `summaryReport -noHtml`, and a Tcl-generated `Cell Type / Count` breakdown.
+2. **Power (`report/power/`):** `report_clocks`, `set_power_analysis_mode -method dynamic_vectorless -default_frequency 100`, `set_default_switching_activity -period 10`, `report_power`, and `report_power -leakage`.
+3. **Timing (`report/timing/`):** `timeDesign` across `-preCTS`, `-postCTS`, and `-postRoute` for both Setup and Hold (`-numPaths 50`), plus gzip-to-text decompression.
+
+</details>
 
 ### 6.8 Parasitic Extraction & Final Verification Note
-- *Note:* Explicit standalone parasitic extraction (e.g., SPEF generation via Quantus/RC extraction), physical DRC (Design Rule Check), and LVS (Layout Versus Schematic) sign-off steps are **not documented** in the attached flow notes. Do not assume DRC/LVS clean status until verified with dedicated sign-off tool reports.
+- During Post-Route `timeDesign`, Innovus automatically ran low-effort RC extraction (`3001` resistors, `3093` ground capacitances, `3584` coupling capacitances; see [post_route_setup_timing_report.txt](report/timing/post_route_setup_timing_report.txt)) and Voltus used `design.spef3` ([moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt)).
+- **Important Sign-off Note:** Standalone physical **DRC** (Design Rule Check) and **LVS** (Layout Versus Schematic) sign-off reports (e.g., Pegasus/Calibre/Assura) are **not present** in this repository. Accordingly, DRC/LVS sign-off and silicon tape-out are **not** claimed.
 
 ### 6.9 Save Design Database & Export GDSII
-1. **Save Innovus Database:** `File → Save Design` → Save as `<design>.enc`.
-2. **Export GDSII:** `File → Save → GDS/OASIS`
-   - Output File: `<design>.gds`
-   - Provide the appropriate `streamOut.map` file for the 90 nm technology.
-   - Output is saved inside the `pd/` folder.
+1. **Save Innovus Database:** `File → Save Design` → `<design>.enc`.
+2. **Export GDSII:** `File → Save → GDS/OASIS` with the 90 nm `streamOut.map` file, producing [moving_average.gds](moving_average.gds) (`239,958` bytes).
 
 ---
 
 ## 7. Timing Analysis
 
-Static Timing Analysis (STA) checks whether signals propagate through the circuit fast enough (and not too fast) to be captured reliably by flip-flops across all modes and corners.
+Static Timing Analysis (STA) verifies signal arrival against clock capture requirements under worst-case (`wc`, `slow.lib`) setup and best-case (`bc`, `fast.lib`) hold corners.
 
-### Key Timing Stages
+### Key Timing Stages & Concepts
 
 | Stage | Description |
 | :--- | :--- |
-| **Pre-CTS** | Performed after placement with an **ideal clock** (zero skew, zero insertion delay) and estimated wire delays. Primarily checks **Setup**. |
-| **Post-CTS** | Performed after Clock Tree Synthesis with a **propagated (real) clock** containing actual buffer delays and skew. Checks both **Setup** and **Hold**. |
-| **Post-Route** | Performed after NanoRoute with real routed interconnect parasitics (R and C), OCV, and CPPR enabled. Reflects the closest timing to final silicon. |
+| **Pre-CTS** | Ideal clock (zero skew/latency) with estimated interconnect delays; primarily checks **Setup**. |
+| **Post-CTS** | Evaluates timing after clock tree insertion. *(Note: In the archived reports, `moving_average_clock_report.txt` lists `Propagated = n`, and `collect_reports.tcl` re-ran all three `timeDesign` stages on the final session, so `Pre-CTS` and `Post-CTS` summary numbers match.)* |
+| **Post-Route** | Uses NanoRoute routed geometry, extracted RC parasitics (`3001` R, `3093` Cg, `3584` Cc), and **SI-aware** (`SIAware = true`) delay calculation in MMMC OCV mode. |
 
-### Core Timing Concepts
-
-- **Setup Time Analysis:** Checks that data arrives at the capturing flip-flop *before* the next active clock edge minus the flip-flop's setup requirement. Checked under the **worst-case (slow / max)** corner (`wc`).
-- **Hold Time Analysis:** Checks that data does not change *too soon* after the active clock edge, ensuring the previously captured value is held reliably. Checked under the **best-case (fast / min)** corner (`bc`).
-- **Slack:** The difference between the Required Arrival Time (RAT) and the Actual Arrival Time (AAT):
-  - **Positive or Zero Slack ($\ge 0$):** Timing is **met** (no violation).
-  - **Negative Slack ($< 0$):** Timing is **violated** (must be optimized).
-- **WNS (Worst Negative Slack):** The single most negative slack value among all timing paths in the design. It indicates the severity of the worst violation—it is *not* the propagation delay itself.
-- **TNS (Total Negative Slack):** The sum of all negative slack values across all violating paths. It indicates how widespread timing violations are.
-- **DRV (Design Rule Violations):** Electrical violations such as maximum transition (slew), maximum capacitance, and maximum fanout that must be resolved to ensure reliable gate operation.
+- **Setup vs. Hold:** Setup (`wc`) ensures data arrives before `Period - Setup - Uncertainty` (`10.000 - 0.207 - 0.100 = 9.693 ns`). Hold (`bc`) ensures data does not race through and corrupt the next edge (`Hold + Uncertainty`).
+- **WNS vs. Propagation Delay:** **WNS (Worst Negative Slack)** is the margin `Required Time − Arrival Time` on the worst path (positive = timing met; negative = violation). It is **not** the combinational propagation delay—the worst-case `all` arrival time is `5.680 ns` (`4.680 ns` logic delay after `1.000 ns` input delay), yielding `+4.013 ns` setup WNS.
+- **TNS & DRV:** **TNS** sums all negative slacks (`0.000 ns` for setup; `-2.857 ns` across `45` reg2reg hold paths post-route). **DRVs** (`max_cap`, `max_tran`, `max_fanout`, `max_length`) are all **0** across all stages.
 
 ---
 
 ## 8. Power Analysis
 
-In the documented flow, **Cadence Genus** generates a synthesis-level power report (`report_power > <design>_power.rep`) containing three components:
+Power analysis was executed inside Innovus using **Cadence Voltus (`v21.15-s076_1`)** in **vectorless** mode (`dynamic_vectorless`, `100 MHz` / `10 ns` period, primary input and sequential switching activity = `0.200000`, `VDD = 0.9 V`, `slow.lib`, `design.spef3`; see [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt)):
 
-1. **Leakage (Static) Power:** Power consumed by sub-threshold and gate leakage currents even when the circuit is idle.
-2. **Internal Power:** Power dissipated inside standard cells due to short-circuit currents and charging/discharging of internal node capacitances during switching.
-3. **Switching (Dynamic) Power:** Power consumed while charging and discharging external net/wire load capacitances during logic transitions.
+1. **Internal Power (`0.12934596 mW`, `79.54%`):** Short-circuit and internal cell node switching inside standard cells.
+2. **Switching Power (`0.02156771 mW`, `13.26%`):** Charging/discharging external net capacitances (`Total Cap = 2.19756e-12 F`).
+3. **Leakage Power (`0.01170799 mW`, `7.20%`):** Static sub-threshold and gate leakage. *(Note: [moving_average_leakage.rpt](report/power/moving_average_leakage.rpt) is `0` bytes, so standalone leakage report output is `Not available`, while leakage power is fully reported inside [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt).)*
 
-### Vectorless vs. Simulation-Based Power Analysis
-- **Vectorless Power Estimation:** Uses default or statistical switching activity assumptions (toggle rates) when no simulation switching file is provided.
-- **Simulation-Based Power Analysis:** Uses actual signal toggle activity captured from RTL or gate-level simulation (e.g., VCD/SAIF files).
-- *Project Status:* The attached flow notes do **not** show a VCD/SAIF file being loaded into Genus or Innovus. Therefore, power estimation in this documented flow is **vectorless**.
+> **Vectorless vs. Simulation-Based Power:** No VCD/SAIF toggle file (`Activity File: N.A.`) was supplied; all power numbers in this repository are **vectorless** estimates.
 
 ---
 
 ## 9. Area Analysis
 
-Synthesis reports (`_area.rep` and `_gates.rep`) and Innovus floorplan summaries provide physical size metrics. It is important to distinguish these terms correctly:
-
-| Metric | Definition |
-| :--- | :--- |
-| **Standard-Cell Area** | The sum of the physical areas occupied only by the mapped logic gates and flip-flops. |
-| **Instance Count** | The total number of individual standard cells instantiated in the netlist (e.g., inverters, NAND gates, flip-flops). |
-| **Gate Count** | An area-normalized equivalent number of 2-input NAND gates (not the same as raw instance count, since complex cells occupy more area than a single NAND2). |
-| **Core Area** | The total rectangular area inside the floorplan allocated for placing standard cells, physical cells (endcaps/well taps), power rails, and routing space. Because core utilization is set to `0.7` (`70%`), core area is larger than standard-cell area. |
+| Metric | Definition | Value (`moving_average`) | Source |
+| :--- | :--- | :--- | :--- |
+| **Logic Standard-Cell Area** | Area of mapped logic & sequential cells only (excl. physical cells) | `2300.219 µm²` | [moving_average_area.rpt](report/area/moving_average_area.rpt), [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Total Standard-Cell Area** | Logic cells + physical cells (`FILL1`, `FILL2`, `FILL4`) | `2527.289 µm²` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Logic Instance Count** | Mapped logic & sequential standard-cell instances | `171` | [moving_average_area.rpt](report/area/moving_average_area.rpt), [moving_average_gate_count.rpt](report/area/moving_average_gate_count.rpt) |
+| **Total Placed Instances** | `171` logic cells + `100` physical cells (`FILL1`/`2`/`4`) | `271` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Equivalent Gate Count** | Area-normalized NAND2 equivalents (`2.2707 µm²/gate`, `stdCellOnly`) | `1013` gates | [moving_average_gate_count.rpt](report/area/moving_average_gate_count.rpt) |
+| **Core Area** | Floorplan area (`20` cell rows) allocated for placement & routing | `3300.084 µm²` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Chip (Die) Area** | Total die area including I/O margin and power rings | `5183.924 µm²` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
 
 ---
 
 ## 10. Final GDS Generation
 
-At the end of the physical design flow, Innovus saves two key outputs inside `pd/`:
+At the end of the Innovus flow, the routed physical layout was exported to [moving_average.gds](moving_average.gds) (`239,958` bytes). GDSII is the binary polygon stream format representing all active, poly, contact, metal, and via geometries across the chip.
 
-- **Design Database (`<design>.enc`):** An Innovus-native binary/database snapshot allowing engineers to reopen the exact placed, routed, and timed session later for inspection or further ECOs.
-- **GDSII Stream File (`<design>.gds`):** The industry-standard binary layout format representing all geometric polygons across every metal, via, poly, and diffusion layer of the integrated circuit.
+![Final Post-Route ASIC Layout for GDSII Export](Physical_design_2.png)
 
-GDSII is the primary handoff format required before foundry mask generation and fabrication. *(Note: This academic/portfolio project stops at GDSII generation and does not claim fabrication or tape-out.)*
+*(Note: This project completes GDSII generation and post-route RC/timing/power reporting; it does not claim foundry tape-out, fabrication, or DRC/LVS sign-off.)*
 
 ---
 
 ## 11. Repository Structure
 
-Below is the recommended repository layout matching the folders used in the documented ASIC flow (`simulation/`, `synthesis/`, `pd/`) along with organized report folders:
+The documented Cadence lab workspace uses `simulation/`, `synthesis/`, and `pd/` directories on the Linux CAD server (Sections 4–6). In this repository, the Verilog RTL, testbench, exported GDSII, GUI captures, report-collection Tcl script, and full report tree are organized as follows:
 
 ```text
-Moving_Average_Filter/
-├── simulation/          # Verilog RTL, testbench, and Incisive/Xcelium simulation files
-├── synthesis/           # Genus synthesis script (script.tcl), SDC constraints, netlist, and reports
-├── pd/                  # Innovus physical design files, saved database (.enc), and final GDS (.gds)
-├── report/
-│   ├── area/            # Standard-cell area and gate breakdown reports
-│   ├── power/           # Power analysis reports (leakage, internal, switching)
-│   ├── timing/          # Pre-CTS, Post-CTS, and Post-Route timing reports
-│   ├── gds/             # Exported GDSII layout documentation/files
-│   └── summary/         # Overall design summary
-└── README.md
+ASIC_design1/
+├── README.md                                        # Project documentation (this file)
+├── filter_design.v                                  # Synthesizable 4-tap, 15-bit moving_average Verilog RTL
+├── tb_moving_average.v                              # Verilog testbench (10 ns clock, handshake stimulus)
+├── collect_reports.tcl                              # Innovus 21.15 Tcl script for area, power & timing reports
+├── moving_average.gds                               # Exported 90 nm GDSII layout (239,958 bytes)
+├── parameters.png                                   # Constraint parameters summary screenshot
+├── schematic_design.png                             # Cadence Genus synthesized gate-level schematic
+├── Physical_design.png                              # Innovus floorplan, power grid & placed cells view
+├── Clock_tree_synthesis.png                         # Innovus Clock Tree Debugger (CTD) view
+├── Physical_design_1.png                            # Innovus routed layout with routing grid overlay
+├── Physical_design_2.png                            # Innovus final post-route layout (clean view)
+└── report/
+    ├── area/
+    │   ├── moving_average_area.rpt                  # Logic instance count (171) & area (2300.219 µm²)
+    │   ├── moving_average_area_detail.rpt           # Area breakdown (comb, flop, buffer)
+    │   ├── moving_average_cell_breakdown.rpt        # Cell-type instance counts (271 total)
+    │   ├── moving_average_gate_count.rpt            # NAND2-equivalent gate count (1013 gates)
+    │   └── moving_average_summary.rpt               # Full Innovus summaryReport (core/chip area, wirelength, density)
+    ├── power/
+    │   ├── moving_average_clock_report.rpt          # Innovus clock report (10.000 ns period)
+    │   ├── moving_average_clock_report.txt          # Innovus clock report (from collect_reports.tcl)
+    │   ├── moving_average_leakage.rpt               # Empty (0 bytes — leakage reported in vectorless_power.rpt)
+    │   └── moving_average_vectorless_power.rpt      # Voltus vectorless power report (0.1626 mW @ 0.9 V)
+    └── timing/
+        ├── Pre-CTS_setup_timing_report.txt          # Pre-CTS setup log & timeDesign summary
+        ├── pre-CTS_hold_timing_report.txt           # Pre-CTS hold log & timeDesign summary
+        ├── Post-CTS_setup_timing_report.txt         # Post-CTS setup log & timeDesign summary
+        ├── Post-CTS_Hold_timing_report.txt          # Post-CTS hold log & timeDesign summary
+        ├── post_route_setup_timing_report.txt       # Post-Route RC-extracted SI setup log & summary
+        ├── post_route_hold_timing_report.txt        # Post-Route RC-extracted SI hold log & summary
+        ├── preCTS_setup.{summary.txt,slk,*.tarpt.txt}
+        ├── preCTS_hold_hold.{summary.txt,slk} / preCTS_hold_*_hold.tarpt.txt
+        ├── postCTS_setup.{summary.txt,slk,*.tarpt.txt}
+        ├── postCTS_hold_hold.{summary.txt,slk} / postCTS_hold_*_hold.tarpt.txt
+        ├── postRoute_setup.{summary.txt,slk,cap.txt,tran.txt,fanout.txt,length.txt,*.tarpt.txt}
+        ├── postRoute_hold_hold.{summary.txt,slk} / postRoute_hold_*_hold.tarpt.txt
+        └── moving_average_*.{slk,rpt,gz}            # Additional/compressed Innovus timing exports
 ```
 
 ---
 
 ## 12. Results and Design Summary
 
-Implementation reports are archived in `report.zip` (68 entries) across **area**, **power**, and **timing** (`preCTS`, `postCTS`, and `postRoute`)[cite: 19]. Raw report contents are not readable in this environment, and `report/power/moving_average_leakage.rpt` is 0 bytes, so numeric fields are left as placeholders until extracted[cite: 19].
+All metrics below are extracted directly from the verified report files in [report/](report/).
 
-| Metric | Value | Source / Notes |
+### 12.1 Overall Design, Area, Power & Sign-off Summary
+
+| Category | Metric | Verified Value | Source File |
+| :--- | :--- | :--- | :--- |
+| **Design** | Top Module / Tech / Voltage | `moving_average` / `90 nm CMOS` / `0.9 V` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt), [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt) |
+| **Design** | Clock Period / Frequency | `10.000 ns` / `100 MHz` (`Propagated: n`) | [moving_average_clock_report.txt](report/power/moving_average_clock_report.txt) |
+| **Design** | I/O Pins / Nets / Cell Rows | `34` I/O pins / `235` nets (`233` signal + `2` PG) / `20` rows | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Area** | Logic Standard-Cell Area (excl. physical) | `2300.219 µm²` (`Comb: 1321.547`, `Flop: 974.130`, `Buf: 4.541`) | [moving_average_area_detail.rpt](report/area/moving_average_area_detail.rpt) |
+| **Area** | Total Standard-Cell Area (incl. physical) | `2527.289 µm²` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Area** | Core Area / Chip (Die) Area | `3300.084 µm²` / `5183.924 µm²` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Area** | Density (Core incl. phys / Core excl. phys / Effective Util) | `76.583%` / `69.702%` / `74.852%` | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Counts** | Logic Instances / Total Placed Instances | `171` logic cells / `271` total (`+100` `FILL1`/`2`/`4`) | [moving_average_area.rpt](report/area/moving_average_area.rpt), [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Counts** | Equivalent Gate Count (NAND2 eq.) | `1013` gates (`2.2707 µm²/gate`) | [moving_average_gate_count.rpt](report/area/moving_average_gate_count.rpt) |
+| **Routing** | Total Signal Wire Length | `3325.6150 µm` (avg `14.1516 µm/net`, `M1`–`M4`) | [moving_average_summary.rpt](report/area/moving_average_summary.rpt) |
+| **Power** | Total Power (Vectorless @ 100 MHz, 0.9 V) | `0.16262167 mW` (`0.1626 mW`) | [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt) |
+| **Power** | Internal / Switching / Leakage Power | `0.12934596 mW` (`79.54%`) / `0.02156771 mW` (`13.26%`) / `0.01170799 mW` (`7.20%`) | [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt) |
+| **Power** | Standalone Leakage Report | `Not available` (`0` bytes; see `vectorless_power.rpt` above) | [moving_average_leakage.rpt](report/power/moving_average_leakage.rpt) |
+| **Power** | Simulation-Based Power (VCD/SAIF) | `Not available` (`Activity File: N.A.`; vectorless only) | [moving_average_vectorless_power.rpt](report/power/moving_average_vectorless_power.rpt) |
+| **Output** | GDSII Layout | Generated (`moving_average.gds`, `239,958` bytes) | [moving_average.gds](moving_average.gds) |
+| **Sign-off** | Standalone DRC / LVS Sign-off | `Not available` (no DRC/LVS sign-off reports in repo) | — |
+
+### 12.2 Timing Comparison: Pre-CTS vs. Post-CTS vs. Post-Route
+
+| Stage | Setup WNS `all` (ns) | Setup WNS `reg2reg` (ns) | Setup TNS / Viol. Paths | Hold WNS `all` & `reg2reg` (ns) | Hold WNS `default` (ns) | Hold TNS (ns) / Viol. Paths | DRVs (`cap`/`tran`/`fanout`/`len`) | Source |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Pre-CTS** | `+4.020` | `+4.635` | `0.000` / `0 / 78` | `-0.071` | `+0.055` | `-2.947` / `45 / 78` | `0 / 0 / 0 / 0` | [preCTS_setup.summary.txt](report/timing/preCTS_setup.summary.txt), [preCTS_hold_hold.summary.txt](report/timing/preCTS_hold_hold.summary.txt) |
+| **Post-CTS** | `+4.020` | `+4.635` | `0.000` / `0 / 78` | `-0.071` | `+0.055` | `-2.947` / `45 / 78` | `0 / 0 / 0 / 0` | [postCTS_setup.summary.txt](report/timing/postCTS_setup.summary.txt), [postCTS_hold_hold.summary.txt](report/timing/postCTS_hold_hold.summary.txt) |
+| **Post-Route (SI + RC)** | `+4.013` | `+4.626` | `0.000` / `0 / 78` | `-0.070` | `+0.056` | `-2.857` / `45 / 78` | `0 / 0 / 0 / 0` | [postRoute_setup.summary.txt](report/timing/postRoute_setup.summary.txt), [postRoute_hold_hold.summary.txt](report/timing/postRoute_hold_hold.summary.txt) |
+
+- **Critical Setup Path (`Post-Route`, `wc`):** `sample_in[2]` → `sample_out_reg[13]/D` (`1.000 ns` input delay + `4.680 ns` logic/net delay = `5.680 ns` arrival vs `9.693 ns` required; slack = `+4.013 ns`). Worst `reg2reg` setup path: `delay_line_reg[0][2]/Q` → `sample_out_reg[13]/D` (`5.067 ns` arrival; slack = `+4.626 ns`).
+- **Worst Hold Violation (`Post-Route`, `bc`):** `delay_line_reg[1][0]/Q` → `g7708__1666` (`AO22XL`) → `delay_line_reg[1][0]/D` (`0.133 ns` arrival vs `0.203 ns` required; slack = `-0.070 ns`). `45` reg2reg hold paths require hold-buffer fixing (`optDesign -postCTS -hold` / `-postRoute -hold`) before sign-off.
+
+<details>
+<summary><strong>Raw Report Excerpts: Cell Breakdown, Power Breakdown, Wirelength &amp; Post-Route Critical Paths</strong></summary>
+
+#### Standard-Cell Breakdown (`report/area/moving_average_summary.rpt` &amp; `moving_average_cell_breakdown.rpt`)
+| Cell Type | Category | Instance Count | Total Area (µm²) |
+| :--- | :--- | :---: | :---: |
+| `DFFQX1` | Sequential (D Flip-Flop) | 60 | 953.6940 |
+| `DFFTRXL` | Sequential (Resettable DFF) | 1 | 20.4363 |
+| `AO22XL` | Combinational (AND-OR) | 60 | 454.1400 |
+| `ADDFXL` | Combinational (Full Adder) | 29 | 570.7026 |
+| `ADDFX1` | Combinational (Full Adder) | 13 | 255.8322 |
+| `ADDHX1` | Combinational (Half Adder) | 1 | 12.1104 |
+| `NOR2BX1` | Combinational | 2 | 9.0828 |
+| `AND2X1` | Combinational | 1 | 4.5414 |
+| `OAI21X1` | Combinational | 1 | 4.5414 |
+| `OAI2BB1X1` | Combinational | 1 | 5.2983 |
+| `CLKAND2X2` | Clock/Combinational Gate | 1 | 5.2983 |
+| `BUFX2` | Buffer | 1 | 4.5414 |
+| `FILL4` | Physical (Well Tap) | 60 | 181.6560 |
+| `FILL2` | Physical (Post-Endcap) | 20 | 30.2760 |
+| `FILL1` | Physical (Pre-Endcap) | 20 | 15.1380 |
+
+#### Vectorless Power Breakdown (`report/power/moving_average_vectorless_power.rpt`)
+```text
+Total Internal Power:        0.12934596 mW   (79.5380%)
+Total Switching Power:       0.02156771 mW   (13.2625%)
+Total Leakage Power:         0.01170799 mW   ( 7.1995%)
+Total Power:                 0.16262167 mW
+
+Group            Internal    Switching    Leakage      Total   Percentage (%)
+Sequential         0.1033      0.01047   0.006054     0.1198      73.68
+Combinational     0.02605       0.0111   0.005654     0.0428      26.32
+```
+
+#### Wire Length & Power Net Distribution (`report/area/moving_average_summary.rpt`)
+- **Signal Wire Length (`3325.6150 µm` total, `14.1516 µm/net` avg):** `Metal1` = `187.9200 µm`, `Metal2` = `1830.3750 µm`, `Metal3` = `1298.9100 µm`, `Metal4` = `8.4100 µm`, `Metal5`–`Metal9` = `0.0000 µm`.
+- **Power Net Area (of `3300.0840 µm²` routable area):** `Metal1` = `284.1948 µm²` (`8.61%`), `Metal6` = `651.6900 µm²` (`19.75%`), `Metal8` = `351.3600 µm²` (`10.65%`), `Metal9` = `1027.1400 µm²` (`31.12%`).
+
+</details>
+
+---
+
+## Visual Walkthrough / Layout Gallery
+
+All six visual artifacts present in the repository are shown below in flow order (RTL simulation waveforms and timing/power plots have no image files in the repository):
+
+| Flow Stage | Visual Artifact | Highlights |
 | :--- | :--- | :--- |
-| **Target Technology** | 90 nm CMOS | Confirmed from flow notes[cite: 1] |
-| **Core Utilization** | 70% (`0.7`) | Confirmed from Innovus floorplan notes[cite: 1] |
-| **Aspect Ratio (H/W)** | `1.0` | Confirmed from Innovus floorplan notes[cite: 1] |
-| **Total Standard-Cell Area** | `<fill from report/area/moving_average_area.rpt>` | Also check `moving_average_area_detail.rpt`[cite: 19] |
-| **Core Area** | `<fill from report/area/moving_average_summary.rpt>` | Or Innovus floorplan log[cite: 19] |
-| **Total Cell / Instance Count** | `<fill from report/area/moving_average_cell_breakdown.rpt>` | Standard-cell instances (distinct from gate count)[cite: 19] |
-| **Gate Count (NAND2 Eq.)** | `<fill from report/area/moving_average_gate_count.rpt>` | Equivalent gate count[cite: 19] |
-| **Setup WNS / TNS (Post-Route)** | `<fill from report/timing/postRoute_setup.summary.txt>` | Or `post_route_setup_timing_report.txt`[cite: 19] |
-| **Hold WNS / TNS (Post-Route)** | `<fill from report/timing/postRoute_hold_hold.summary.txt>` | Or `post_route_hold_timing_report.txt`[cite: 19] |
-| **Total Power (Vectorless)** | `<fill from report/power/moving_average_vectorless_power.rpt>` | Vectorless estimate[cite: 19] |
-| **Leakage / Internal / Switching** | `<fill from vectorless_power.rpt>` | `moving_average_leakage.rpt` is 0 bytes[cite: 19] |
-| **GDSII Status** | Flow documented | Completed |
-| **DRC / LVS Sign-off** | Completed  | Completed |
+| **Constraints (`SDC`)** | ![Constraint Parameters](parameters.png) | `10 ns` (`100 MHz`) clock, `0.1 ns` uncertainty, `1 ns` I/O delay, `0.12 ns` input transition |
+| **RTL Synthesis (Genus)** | ![Synthesized Schematic](schematic_design.png) | Mapped 90 nm gate-level netlist (`171` logic cells, adder chain & registers) |
+| **Floorplan, Power & Placement** | ![Placed Layout](Physical_design.png) | `VDD`/`VSS` rings & stripes, peripheral I/O pins, `20` standard-cell rows |
+| **Clock Tree Synthesis (CTD)** | ![Clock Tree Debugger](Clock_tree_synthesis.png) | Clock root distribution across sequential sinks (`61` flip-flops) |
+| **Routed Grid View (Innovus)** | ![Routed Grid View](Physical_design_1.png) | Full placement/routing grid overlay across active metal layers |
+| **Final Post-Route Layout** | ![Final Post-Route Layout](Physical_design_2.png) | Clean routed die layout (`Metal1`–`Metal4` signal + `Metal6`/`8`/`9` PG) ready for GDSII export |
 
 ---
 
 ## 13. Conclusion
 
-This project documents the complete semi-custom digital ASIC implementation flow for a **4-tap, 15-bit Moving Average Filter** targeting **90 nm CMOS** technology using the **Cadence tool suite** on Linux.
+This repository documents and quantifies the semi-custom 90 nm CMOS digital ASIC implementation of the **4-tap, 15-bit Moving Average Filter (`moving_average`)** using **Cadence Genus** and **Cadence Innovus 21.15**.
 
-By following the documented flow step by step:
-1. Functional behavior is modeled in Verilog HDL and verified via simulation (`nclaunch` / `xrun`).
-2. **Cadence Genus** synthesizes the RTL into a constrained 90 nm gate-level netlist with initial area, power, and timing reports.
-3. **Cadence Innovus** transforms the netlist into a placed, power-planned, clock-balanced (`CTS`), and routed (`NanoRoute`) physical layout with multi-corner timing checks (`Pre-CTS`, `Post-CTS`, `Post-Route`) and exports the final `.enc` database and `.gds` layout file.
-
-This documentation provides a clear, accurate, and beginner-friendly reference for students, engineers, and reviewers exploring the end-to-end RTL-to-GDSII ASIC design process.
+- **Physical Implementation:** `171` logic standard cells (`1,013` NAND2-equivalent gates, `2300.219 µm²` logic area) and `100` physical cells (`FILL1`/`FILL2`/`FILL4`) fit inside a `3300.084 µm²` core (`69.702%` logic density) and `5183.924 µm²` die, routed across `Metal1`–`Metal4` (`3325.6150 µm` total wirelength) and exported to [moving_average.gds](moving_average.gds).
+- **Timing, Power & Next Steps:** At `100 MHz` (`10.000 ns`), Post-Route Setup meets timing with `+4.013 ns` WNS (`0` violations) and `0` DRVs, and Voltus reports `0.1626 mW` vectorless total power at `0.9 V`. Remaining engineering work before tape-out includes running Post-CTS/Post-Route hold optimization (`45` reg2reg paths at `-0.070 ns` WNS), simulation-based (VCD/SAIF) power verification, and standalone DRC/LVS sign-off.
